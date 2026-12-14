@@ -1,6 +1,7 @@
 import { Column, Model, PrimaryKey, Table } from "sequelize-typescript";
 
 @Table({
+  modelName: "StoreCatalogProductModel",
   tableName: "products",
   timestamps: false,
 })

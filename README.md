@@ -36,6 +36,55 @@ npx jest --runInBand src/modules/invoice
 
 O teste da Facade usa SQLite em memória, sem necessidade de configurar um banco externo.
 
+## API Web
+
+### Executar
+
+Instale as dependências e inicie a API:
+
+```bash
+npm ci
+npm start
+```
+
+A API inicia por padrão em `http://localhost:3000`, aplica as migrations e usa SQLite no arquivo `database.sqlite`. É possível configurar `PORT` e `DATABASE_STORAGE` por variáveis de ambiente, por exemplo:
+
+```bash
+PORT=4000 DATABASE_STORAGE=./monolith.sqlite npm start
+```
+
+Para executar os testes unitários e E2E da API com Supertest:
+
+```bash
+npm run test
+```
+
+Os testes E2E usam SQLite em memória e aplicam as migrations antes de cada cenário.
+
+### Migração da tabela `products`
+
+Foi identificado um erro de inserção causado pelos models de `product-adm` e `store-catalog` apontarem para a mesma tabela `products`, mas declararem colunas diferentes. Ao criar o esquema automaticamente pelo Sequelize, apenas a definição de um dos models era aplicada; assim, operações do outro módulo falhavam por falta de colunas como `purchasePrice`/`stock` ou `salesPrice`. A correção é criar a tabela compartilhada por migration, incluindo os campos de ambos os módulos, em vez de depender de `sequelize.sync()` para esse esquema. A migration está em `src/infrastructure/database/migrations.ts` e é aplicada na inicialização da API e nos testes E2E.
+
+### Rotas
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| `POST` | `/products` | Cadastra produto com `name`, `description`, `purchasePrice` e `stock`; `salesPrice` é opcional e, se omitido, assume o valor de `purchasePrice`. `id` é opcional. |
+| `POST` | `/clients` | Cadastra cliente com `name`, `email`, `document` e `address` (`street`, `number`, `complement`, `city`, `state`, `zipCode`). `id` é opcional. |
+| `POST` | `/checkout` | Recebe `clientId` e `products` (lista de `{ "productId": "..." }`), valida estoque, processa o pagamento e gera uma nota fiscal. A resposta inclui `invoiceId`. |
+| `GET` | `/invoice/:id` | Consulta a nota fiscal gerada durante o checkout. |
+
+Exemplo de checkout:
+
+```json
+{
+  "clientId": "client-id",
+  "products": [{ "productId": "product-id" }]
+}
+```
+
+As rotas de cadastro e checkout respondem com `201 Created`; a consulta da nota responde com `200 OK`. O teste E2E em `src/api/app.e2e.spec.ts` cobre as quatro rotas, incluindo os corpos de resposta.
+
 ## Módulo de Invoice
 
 O módulo `src/modules/invoice` encapsula a geração e a consulta de notas fiscais. Seus componentes públicos são `InvoiceFacadeInterface` e `InvoiceFacadeFactory`; os Use Cases, entidades, gateway e repositórios são detalhes internos do módulo. A persistência SQL armazena notas e itens em tabelas separadas.
