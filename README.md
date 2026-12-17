@@ -32,9 +32,10 @@ npx jest --runInBand src/modules/invoice
 
 - `src/modules/invoice/usecase/generate-invoice/generate-invoice.usecase.spec.ts` valida que o Use Case cria a entidade Invoice com os dados recebidos, chama o gateway para persistir a nota e retorna os itens e o total calculado.
 - `src/modules/invoice/usecase/find-invoice/find-invoice.usecase.spec.ts` valida a busca pelo identificador e a montagem da resposta com endereço, itens, total e data de criação.
+- `src/modules/invoice/repository/invoice.repository.spec.ts` testa isoladamente a persistência de uma nota e seus itens (`add`) e a recuperação da nota, incluindo endereço e ordenação dos itens (`find`).
 - `src/modules/invoice/facade/invoice.facade.spec.ts` valida a integração pela Facade criada pela Factory: gera uma nota, persiste e recupera os dados pelo contrato público. Também verifica que itens com os mesmos IDs podem aparecer em notas diferentes.
 
-O teste da Facade usa SQLite em memória, sem necessidade de configurar um banco externo.
+Os testes do repositório e da Facade usam SQLite em memória, sem necessidade de configurar um banco externo.
 
 ## API Web
 
